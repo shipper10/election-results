@@ -451,7 +451,7 @@
       }
 
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL + "?t=" + Date.now());
         const data = await res.json();
 
         document.getElementById("votedCount").textContent = data.validVotes || 0;
