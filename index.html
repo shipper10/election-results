@@ -456,7 +456,7 @@
 
         document.getElementById("votedCount").textContent = data.validVotes || 0;
         document.getElementById("totalCount").textContent = data.totalStudents || 206;
-        const turnout = data.totalStudents ? Math.round((data.validVotes / data.totalStudents) * 100) : 0;
+        const turnout = data.totalStudents ? ((data.validVotes / data.totalStudents) * 100).toFixed(1) : "0.0";
         document.getElementById("turnoutPct").textContent = turnout + "%";
 
         renderBoard(data);
