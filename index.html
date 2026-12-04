@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نتائج انتخابات مجلس الأسرة - الدفعة 13</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --first: #16a34a;
+      --second: #0284c7;
+      --bar-bg: #e2e8f0;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --first: #22c55e;
+      --second: #38bdf8;
+      --bar-bg: #1e293b;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 14px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    /* الشريط العلوي */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: clamp(1.15rem, 4vw, 1.5rem);
+      margin: 0 0 4px;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .theme-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* شريط الإحصائيات */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: clamp(1rem, 3.5vw, 1.25rem);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* شبكة الأمانات */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      font-size: 1.05rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .votes-badge {
+      font-size: 0.78rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    .candidate {
+      margin-bottom: 12px;
+    }
+
+    .candidate:last-child {
+      margin-bottom: 0;
+    }
+
+    .cand-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .cand-name {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .role-tag {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .tag-pres {
+      background: rgba(22, 163, 74, 0.14);
+      color: var(--first);
+    }
+
+    .tag-vp {
+      background: rgba(2, 132, 199, 0.14);
+      color: var(--second);
+    }
+
+    .cand-score {
+      font-weight: 600;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+
+    .bar-bg {
+      background: var(--bar-bg);
+      height: 8px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.5s ease;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 22px;
+      padding-bottom: 12px;
+    }
+
+    /* تحسينات الهواتف الصغيرة */
+    @media (max-width: 480px) {
+      body {
+        padding: 10px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-bar {
+        gap: 8px;
+      }
+      .stat-box {
+        padding: 10px 6px;
+      }
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>نتائج انتخابات مجلس الأسرة</h1>
+        <p>الدورة الانتخابية الثانية — الدفعة 13</p>
+      </div>
+      <button class="theme-btn" id="themeToggle" aria-label="تبديل المظهر">
+        <span id="themeIcon">🌙</span>
+        <span id="themeText">الوضع الليلي</span>
+      </button>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-label">الأصوات المعتمدة</div>
+        <div class="stat-value" id="votedCount">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الناخبين</div>
+        <div class="stat-value" id="totalCount">206</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">نسبة المشاركة</div>
+        <div class="stat-value" id="turnoutPct">0%</div>
+      </div>
+    </div>
+
+    <div class="grid" id="board"></div>
+    <div class="footer" id="status">جاري تحميل النتائج المباشرة...</div>
+  </div>
+
+  <script>
+    // ضع رابط Web App من Google Apps Script هنا
+    const API_URL = "https://script.google.com/macros/s/AKfycbz2PXEUP8zfOYVJzKqJfdIm-BjdCVGD4TtRQmkig0erqXddkzlGWh8qWjkdhq0XA-PdSg/exec";
+
+    // القائمة المثبتة للأمانات الـ 8 والمرشحين
+    const DEFAULT_COMMITTEES = [
+      {
+        title: "الأمانة الرئاسية",
+        candidates: ["حماد فرح", "محمد ابراهيم", "محمد البدوي"]
+      },
+      {
+        title: "الأمانة العامة",
+        candidates: ["جمال الدین هاشم", "احمد ايهاب"]
+      },
+      {
+        title: "الأمانة المالية",
+        candidates: ["ايهاب سر الختم", "غيداء ابوبكر"]
+      },
+      {
+        title: "الأمانة الأكاديمية",
+        candidates: ["اسيل منتصر", "حماد فرح", "محمد بشیر", "نبراس آدم"]
+      },
+      {
+        title: "الأمانة الاجتماعية",
+        candidates: ["احمد الهيثم", "عزيزة حامد", "ریان حسن", "زينب اباذر", "قدوة أبوسفيان", "ميناس إبراهيم"]
+      },
+      {
+        title: "الأمانة الثقافية",
+        candidates: ["ايمن عماد الدين", "الفة حافظ", "آية علاء الدين", "عقيق الصادق", "سمر إسماعيل", "وتين سر الختم"]
+      },
+      {
+        title: "الأمانة الرياضية",
+        candidates: ["اسیل منتصر", "محمد محمود", "مصطفى احمد"]
+      },
+      {
+        title: "الأمانة الإعلامية",
+        candidates: ["آمنة سليمان", "ريم بهاء الدين", "صفاء جمال الدين", "مناسك إدريس"]
+      }
+    ];
+
+    // توحيد الحروف العربية لتفادي فروق الياء والألف والهمزات عند المطابقة
+    function normalizeArabic(str) {
+      return String(str || "")
+        .trim()
+        .replace(/[إأآا]/g, "ا")
+        .replace(/[ىيی]/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ");
+    }
+
+    // إدارة الوضع الليلي
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeText = document.getElementById("themeText");
+
+    function applyTheme(theme) {
+      if (theme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        themeIcon.textContent = "☀️";
+        themeText.textContent = "الوضع النهاري";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeIcon.textContent = "🌙";
+        themeText.textContent = "الوضع الليلي";
+      }
+      localStorage.setItem("election_theme", theme);
+    }
+
+    const savedTheme = localStorage.getItem("election_theme") ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(savedTheme);
+
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // عرض البطاقات
+    function renderBoard(apiData) {
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+
+      const apiMap = {};
+      if (apiData && Array.isArray(apiData.committees)) {
+        apiData.committees.forEach(c => {
+          apiMap[normalizeArabic(c.title)] = c.candidates || [];
+        });
+      }
+
+      DEFAULT_COMMITTEES.forEach(defComm => {
+        const liveList = apiMap[normalizeArabic(defComm.title)] || [];
+        const voteLookup = {};
+        liveList.forEach(item => {
+          voteLookup[normalizeArabic(item.name)] = Number(item.votes) || 0;
+        });
+
+        // دمج المرشحين المثبتين مع أي مرشح إضافي يظهر في الردود مستقبلاً
+        const merged = defComm.candidates.map(name => ({
+          name,
+          votes: voteLookup[normalizeArabic(name)] || 0
+        }));
+
+        const knownSet = new Set(defComm.candidates.map(normalizeArabic));
+        liveList.forEach(item => {
+          if (!knownSet.has(normalizeArabic(item.name))) {
+            merged.push({ name: item.name, votes: Number(item.votes) || 0 });
+          }
+        });
+
+        // ترتيب تنازلي حسب الأصوات
+        merged.sort((a, b) => b.votes - a.votes);
+
+        const totalCommVotes = merged.reduce((sum, c) => sum + c.votes, 0);
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        let html = `
+          <div class="card-header">
+            <h2>${defComm.title}</h2>
+            <span class="votes-badge">${totalCommVotes} صوت</span>
+          </div>
+        `;
+
+        merged.forEach((cand, idx) => {
+          const pct = totalCommVotes > 0 ? Math.round((cand.votes / totalCommVotes) * 100) : 0;
+          let barColor = "var(--accent)";
+          let badge = "";
+
+          if (cand.votes > 0 && idx === 0) {
+            barColor = "var(--first)";
+            badge = `<span class="role-tag tag-pres">الأول</span>`;
+          } else if (cand.votes > 0 && idx === 1) {
+            barColor = "var(--second)";
+            badge = `<span class="role-tag tag-vp">الثاني</span>`;
+          }
+
+          html += `
+            <div class="candidate">
+              <div class="cand-info">
+                <span class="cand-name">${cand.name} ${badge}</span>
+                <span class="cand-score">${cand.votes} صوت (${pct}%)</span>
+              </div>
+              <div class="bar-bg">
+                <div class="bar-fill" style="width:${pct}%; background:${barColor}"></div>
+              </div>
+            </div>
+          `;
+        });
+
+        card.innerHTML = html;
+        board.appendChild(card);
+      });
+    }
+
+    // عرض مبدئي فوري بالأصفار قبل وصول استجابة السيرفر
+    renderBoard(null);
+
+    async function updateResults() {
+      if (!API_URL || API_URL.includes("ضع_رابط")) {
+        document.getElementById("status").textContent = "يرجى وضع رابط Web App في متغير API_URL لتفعيل التحديث المباشر";
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        document.getElementById("votedCount").textContent = data.validVotes || 0;
+        document.getElementById("totalCount").textContent = data.totalStudents || 206;
+        const turnout = data.totalStudents ? Math.round((data.validVotes / data.totalStudents) * 100) : 0;
+        document.getElementById("turnoutPct").textContent = turnout + "%";
+
+        renderBoard(data);
+        document.getElementById("status").textContent = "آخر تحديث مباشر: " + new Date().toLocaleTimeString("ar-EG");
+      } catch (err) {
+        document.getElementById("status").textContent = "تعذر الاتصال بالسيرفر، جارٍ إعادة المحاولة تلقائيًا...";
+      }
+    }
+
+    updateResults();
+    setInterval(updateResults, 15000);
+  </script>
+</body>
+</html>
