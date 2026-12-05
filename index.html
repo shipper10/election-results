@@ -15,6 +15,8 @@
       --accent-soft: rgba(37, 99, 235, 0.1);
       --first: #16a34a;
       --second: #0284c7;
+      --tie: #d97706;
+      --tie-bg: rgba(217, 119, 6, 0.14);
       --bar-bg: #e2e8f0;
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
@@ -29,11 +31,13 @@
       --accent-soft: rgba(59, 130, 246, 0.15);
       --first: #22c55e;
       --second: #38bdf8;
+      --tie: #fbbf24;
+      --tie-bg: rgba(251, 191, 36, 0.15);
       --bar-bg: #1e293b;
       --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
@@ -190,7 +194,7 @@
 
     .role-tag {
       font-size: 0.7rem;
-      padding: 1px 6px;
+      padding: 1px 7px;
       border-radius: 6px;
       font-weight: 600;
     }
@@ -203,6 +207,12 @@
     .tag-vp {
       background: rgba(2, 132, 199, 0.14);
       color: var(--second);
+    }
+
+    .tag-tie {
+      background: var(--tie-bg);
+      color: var(--tie);
+      border: 1px solid rgba(217, 119, 6, 0.35);
     }
 
     .cand-score {
@@ -395,10 +405,33 @@
           }
         });
 
-        // ترتيب تنازلي حسب الأصوات
-        merged.sort((a, b) => b.votes - a.votes);
+        // ترتيب تنازلي حسب الأصوات، وعند التعادل يرتب أبجدياً بثبات دون عشوائية
+        merged.sort((a, b) => {
+          if (b.votes !== a.votes) return b.votes - a.votes;
+          return a.name.localeCompare(b.name, "ar");
+        });
 
         const totalCommVotes = merged.reduce((sum, c) => sum + c.votes, 0);
+
+        // حساب تكرار الأصوات لمعرفة حالات التعادل (للأصوات الأكبر من صفر)
+        const voteCounts = {};
+        merged.forEach(c => {
+          if (c.votes > 0) {
+            voteCounts[c.votes] = (voteCounts[c.votes] || 0) + 1;
+          }
+        });
+
+        const topVotes = merged.length > 0 ? merged[0].votes : 0;
+        const isFirstTied = topVotes > 0 && voteCounts[topVotes] > 1;
+
+        let secondVotes = 0;
+        if (!isFirstTied && topVotes > 0) {
+          const secondCandidate = merged.find(c => c.votes < topVotes && c.votes > 0);
+          if (secondCandidate) {
+            secondVotes = secondCandidate.votes;
+          }
+        }
+        const isSecondTied = secondVotes > 0 && voteCounts[secondVotes] > 1;
 
         const card = document.createElement("div");
         card.className = "card";
@@ -410,17 +443,29 @@
           </div>
         `;
 
-        merged.forEach((cand, idx) => {
+        merged.forEach(cand => {
           const pct = totalCommVotes > 0 ? Math.round((cand.votes / totalCommVotes) * 100) : 0;
           let barColor = "var(--accent)";
           let badge = "";
 
-          if (cand.votes > 0 && idx === 0) {
-            barColor = "var(--first)";
-            badge = `<span class="role-tag tag-pres">الرئيس</span>`;
-          } else if (cand.votes > 0 && idx === 1) {
-            barColor = "var(--second)";
-            badge = `<span class="role-tag tag-vp">النائب</span>`;
+          if (cand.votes > 0) {
+            if (cand.votes === topVotes) {
+              if (isFirstTied) {
+                barColor = "var(--tie)";
+                badge = `<span class="role-tag tag-tie">تعادل (جولة حسم)</span>`;
+              } else {
+                barColor = "var(--first)";
+                badge = `<span class="role-tag tag-pres">الرئيس</span>`;
+              }
+            } else if (!isFirstTied && cand.votes === secondVotes) {
+              if (isSecondTied) {
+                barColor = "var(--tie)";
+                badge = `<span class="role-tag tag-tie">تعادل (جولة حسم للنائب)</span>`;
+              } else {
+                barColor = "var(--second)";
+                badge = `<span class="role-tag tag-vp">النائب</span>`;
+              }
+            }
           }
 
           html += `
