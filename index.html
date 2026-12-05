@@ -876,23 +876,22 @@
 
   <script>
     // =========================================================
-    // 1. إعدادات موعد التصويت (يفتح 9 مساءً اليوم ويستمر 24 ساعة) ورابط الفورم
+    // 1. إعدادات موعد التصويت بتوقيت السودان (Africa/Khartoum)
+    // يفتح في الموعد المحدد ويغلق تلقائياً بعد 24 ساعة بالضبط.
+    // لإعادة فتح التصويت لاحقاً: غيّر تاريخ OPENING_AT إلى الموعد الجديد.
     // =========================================================
-    function getDefaultOpeningDate() {
-      const d = new Date();
-      d.setHours(21, 0, 0, 0); // 9:00 PM اليوم
-      return d;
-    }
-
-    const OPENING_AT = getDefaultOpeningDate();
+    const SUDAN_TIME_ZONE = "Africa/Khartoum";
+    // الموعد الحالي: 5 ديسمبر 2026، الساعة 9:00 مساءً بتوقيت السودان.
+    // اكتب الموعد دائماً بصيغة ISO مع +02:00 حتى لا يتأثر بتوقيت جهاز الزائر.
+    const OPENING_AT = new Date("2026-12-05T21:00:00+02:00");
     const DURATION_HOURS = 24;
     const CLOSING_AT = new Date(OPENING_AT.getTime() + DURATION_HOURS * 60 * 60 * 1000);
 
     let VOTING_CONFIG = {
-      formUrl: "", // ضع رابط Google Form هنا عند بدء التصويت (أو اتركه فارغاً لبقاء الزر معطلاً)
+      formUrl: "https://forms.gle/sC1LAx89QpN1PUFe7", // ضع رابط Google Form هنا
       openAt: OPENING_AT,
       closeAt: CLOSING_AT,
-      forceMode: null // null = حساب تلقائي حسب الوقت الحالي، أو "before" / "open" / "closed" للمعاينة
+      forceMode: null // null = الوضع الحقيقي حسب الموعد، أو "before" / "open" / "closed" للمعاينة فقط
     };
 
     const API_URL = "https://script.google.com/macros/s/AKfycbz2PXEUP8zfOYVJzKqJfdIm-BjdCVGD4TtRQmkig0erqXddkzlGWh8qWjkdhq0XA-PdSg/exec";
@@ -1187,7 +1186,11 @@
     }
 
     function formatTimeAr(dateObj) {
-      return dateObj.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      return dateObj.toLocaleTimeString("ar-EG", {
+        timeZone: SUDAN_TIME_ZONE,
+        hour: "2-digit",
+        minute: "2-digit"
+      });
     }
 
     function renderVotingBanner() {
@@ -1542,14 +1545,6 @@
       if (typeof data.formUrl === "string" && data.formUrl.trim() !== "") {
         VOTING_CONFIG.formUrl = data.formUrl.trim();
       }
-      if (data.openAt) {
-        const parsedOpen = new Date(data.openAt);
-        if (!isNaN(parsedOpen.getTime())) {
-          VOTING_CONFIG.openAt = parsedOpen;
-          VOTING_CONFIG.closeAt = new Date(parsedOpen.getTime() + DURATION_HOURS * 60 * 60 * 1000);
-        }
-      }
-
       const hasValidVotes = data.validVotes !== undefined && data.validVotes !== null && data.validVotes !== "";
       const hasTotalStudents = data.totalStudents !== undefined && data.totalStudents !== null && data.totalStudents !== "";
       const voted = hasValidVotes ? Number(data.validVotes) : null;
