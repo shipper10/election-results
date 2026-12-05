@@ -839,15 +839,15 @@
       <div class="stats-bar">
         <div class="stat-box">
           <div class="stat-label">الأصوات المعتمدة</div>
-          <div class="stat-value" id="votedCount">142</div>
+          <div class="stat-value" id="votedCount">—</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">إجمالي الناخبين</div>
-          <div class="stat-value" id="totalCount">206</div>
+          <div class="stat-value" id="totalCount">—</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">نسبة المشاركة</div>
-          <div class="stat-value" id="turnoutPct">68.9%</div>
+          <div class="stat-value" id="turnoutPct">—</div>
         </div>
       </div>
       <div class="grid" id="board"></div>
@@ -896,6 +896,10 @@
     };
 
     const API_URL = "https://script.google.com/macros/s/AKfycbz2PXEUP8zfOYVJzKqJfdIm-BjdCVGD4TtRQmkig0erqXddkzlGWh8qWjkdhq0XA-PdSg/exec";
+
+    // بيانات المعاينة التجريبية: false = معطّلة (الوضع الافتراضي)، true = مفعّلة.
+    // غيّر القيمة إلى true فقط عند الرغبة في عرض النتائج التجريبية.
+    const USE_MOCK_DATA = false;
 
     // =========================================================
     // 2. الأمانات الـ 8 والمرشحون
@@ -1546,33 +1550,55 @@
         }
       }
 
-      const voted = Number(data.validVotes ?? MOCK_API_DATA.validVotes) || 0;
-      const total = Number(data.totalStudents ?? MOCK_API_DATA.totalStudents) || 1;
-      const turnout = ((voted / total) * 100).toFixed(1);
+      const hasValidVotes = data.validVotes !== undefined && data.validVotes !== null && data.validVotes !== "";
+      const hasTotalStudents = data.totalStudents !== undefined && data.totalStudents !== null && data.totalStudents !== "";
+      const voted = hasValidVotes ? Number(data.validVotes) : null;
+      const total = hasTotalStudents ? Number(data.totalStudents) : null;
+      const validCounts = Number.isFinite(voted) && Number.isFinite(total) && total > 0;
 
-      document.getElementById("votedCount").textContent = voted;
-      document.getElementById("totalCount").textContent = total;
-      document.getElementById("turnoutPct").textContent = turnout + "%";
+      document.getElementById("votedCount").textContent = hasValidVotes && Number.isFinite(voted) ? voted : "—";
+      document.getElementById("totalCount").textContent = hasTotalStudents && Number.isFinite(total) ? total : "—";
+      document.getElementById("turnoutPct").textContent = validCounts ? ((voted / total) * 100).toFixed(1) + "%" : "—";
 
       renderBoard(data);
       renderVotingBanner();
       document.getElementById("lastUpdateBadge").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
     }
 
+    function showResultsUnavailable(message) {
+      document.getElementById("votedCount").textContent = "—";
+      document.getElementById("totalCount").textContent = "—";
+      document.getElementById("turnoutPct").textContent = "—";
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      const notice = document.createElement("div");
+      notice.className = "card";
+      notice.textContent = message;
+      board.appendChild(notice);
+      document.getElementById("lastUpdateBadge").textContent = "النتائج غير متاحة";
+    }
+
     async function fetchLiveResults() {
-      if (!API_URL || API_URL.trim() === "") {
+      if (USE_MOCK_DATA) {
         applyElectionData(MOCK_API_DATA);
         return;
       }
+
+      if (!API_URL || API_URL.trim() === "") {
+        showResultsUnavailable("النتائج غير متاحة حالياً. لم يتم ضبط رابط مصدر النتائج.");
+        return;
+      }
+
       try {
         const sep = API_URL.includes("?") ? "&" : "?";
         const res = await fetch(API_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("Network response was not ok");
         const json = await res.json();
+        if (!json || typeof json !== "object") throw new Error("Invalid results data");
         applyElectionData(json);
       } catch (err) {
-        console.warn("تعذر جلب البيانات المباشرة، يتم عرض البيانات الافتراضية:", err);
-        applyElectionData(MOCK_API_DATA);
+        console.warn("تعذر جلب النتائج المباشرة:", err);
+        showResultsUnavailable("تعذر تحميل النتائج من المصدر المباشر. يرجى المحاولة لاحقاً.");
       }
     }
 
