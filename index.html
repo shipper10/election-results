@@ -465,21 +465,27 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 14px;
+      align-items: start;
     }
 
     .vision-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      overflow: hidden;
+      overflow: visible;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
     }
 
     .vision-card-head {
+      position: sticky;
+      top: 56px;
+      z-index: 20;
+      background: var(--card);
       padding: 13px 15px;
       border-bottom: 1px solid var(--border);
+      border-radius: 14px 14px 0 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -520,8 +526,6 @@
       color: var(--text);
       margin: 0;
       white-space: pre-line;
-      max-height: 220px;
-      overflow-y: auto;
       padding-left: 4px;
     }
 
@@ -725,9 +729,10 @@
         font-size: 0.94rem;
         padding: 9px 12px;
       }
+      .vision-card-head {
+        top: 51px;
+      }
       .vision-text {
-        max-height: none;
-        overflow-y: visible;
         font-size: 0.86rem;
       }
       .vision-img-wrap img {
