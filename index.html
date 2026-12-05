@@ -389,7 +389,8 @@
         const liveList = apiMap[normalizeArabic(defComm.title)] || [];
         const voteLookup = {};
         liveList.forEach(item => {
-          voteLookup[normalizeArabic(item.name)] = Number(item.votes) || 0;
+          const normName = normalizeArabic(item.name);
+          voteLookup[normName] = (voteLookup[normName] || 0) + (Number(item.votes) || 0);
         });
 
         // دمج المرشحين المثبتين مع أي مرشح إضافي يظهر في الردود مستقبلاً
@@ -399,9 +400,12 @@
         }));
 
         const knownSet = new Set(defComm.candidates.map(normalizeArabic));
+        const addedSet = new Set();
         liveList.forEach(item => {
-          if (!knownSet.has(normalizeArabic(item.name))) {
-            merged.push({ name: item.name, votes: Number(item.votes) || 0 });
+          const normName = normalizeArabic(item.name);
+          if (!knownSet.has(normName) && !addedSet.has(normName)) {
+            addedSet.add(normName);
+            merged.push({ name: item.name, votes: voteLookup[normName] || 0 });
           }
         });
 
