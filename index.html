@@ -233,6 +233,62 @@
       border: 1px solid var(--border);
     }
 
+    /* العدّاد التنازلي */
+    .countdown {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .countdown.hidden {
+      display: none;
+    }
+
+    .countdown-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-inline-end: 4px;
+    }
+
+    .countdown-units {
+      display: flex;
+      gap: 6px;
+      direction: rtl;
+    }
+
+    .cd-unit {
+      background: var(--bar-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-width: 52px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    .cd-unit.hidden {
+      display: none;
+    }
+
+    .cd-num {
+      display: block;
+      font-weight: 800;
+      font-size: 1.1rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .cd-name {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .countdown.is-open .cd-num { color: var(--first); }
+    .countdown.is-pending .cd-num { color: var(--tie); }
+    .countdown.is-urgent .cd-num { color: #ef4444; }
+
     /* التبويبات */
     .tabs-bar {
       display: flex;
@@ -823,6 +879,15 @@
         <div>
           <div class="vote-status-title" id="voteStatusTitle">جاري التحقق من موعد التصويت...</div>
           <div class="vote-status-sub" id="voteStatusSub"></div>
+          <div class="countdown hidden" id="voteCountdown" aria-live="off">
+            <span class="countdown-label" id="cdLabel">متبقٍ:</span>
+            <div class="countdown-units">
+              <div class="cd-unit hidden" id="cdDaysBox"><span class="cd-num" id="cdDays">٠</span><span class="cd-name">يوم</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdHours">٠٠</span><span class="cd-name">ساعة</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdMinutes">٠٠</span><span class="cd-name">دقيقة</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdSeconds">٠٠</span><span class="cd-name">ثانية</span></div>
+            </div>
+          </div>
         </div>
       </div>
       <div id="voteCtaContainer"></div>
@@ -877,21 +942,27 @@
   <script>
     // =========================================================
     // 1. إعدادات موعد التصويت بتوقيت السودان (Africa/Khartoum)
-    // يفتح في الموعد المحدد ويغلق تلقائياً بعد 24 ساعة بالضبط.
-    // لإعادة فتح التصويت لاحقاً: غيّر تاريخ OPENING_AT إلى الموعد الجديد.
+    // ---------------------------------------------------------
+    // • OPENING_AT : موعد فتح التصويت.
+    // • CLOSING_AT : موعد الإغلاق. اتركه null ليُحسب تلقائياً = الفتح + DURATION_HOURS.
+    //                أو اكتب موعداً صريحاً، مثل: new Date("2026-12-07T21:00:00+02:00")
+    // • forceMode  : null = تلقائي حسب المواعيد (الوضع العادي).
+    //                "open"   = فتح يدوي الآن مهما كان الموعد.
+    //                "closed" = إغلاق يدوي الآن مهما كان الموعد.
+    //                "before" = عرض حالة "لم يفتح بعد".
+    // اكتب المواعيد دائماً بصيغة ISO مع +02:00 حتى لا تتأثر بتوقيت جهاز الزائر.
     // =========================================================
     const SUDAN_TIME_ZONE = "Africa/Khartoum";
-    // الموعد الحالي: 5 ديسمبر 2026، الساعة 9:00 مساءً بتوقيت السودان.
-    // اكتب الموعد دائماً بصيغة ISO مع +02:00 حتى لا يتأثر بتوقيت جهاز الزائر.
+    // الموعد الحالي: السبت 5 ديسمبر 2026، الساعة 9:00 مساءً بتوقيت السودان.
     const OPENING_AT = new Date("2026-12-05T21:00:00+02:00");
     const DURATION_HOURS = 24;
-    const CLOSING_AT = new Date(OPENING_AT.getTime() + DURATION_HOURS * 60 * 60 * 1000);
+    const CLOSING_AT = null; // null = تلقائي (الفتح + 24 ساعة)
 
     let VOTING_CONFIG = {
       formUrl: "https://forms.gle/sC1LAx89QpN1PUFe7", // ضع رابط Google Form هنا
       openAt: OPENING_AT,
-      closeAt: CLOSING_AT,
-      forceMode: null // null = الوضع الحقيقي حسب الموعد، أو "before" / "open" / "closed" للمعاينة فقط
+      closeAt: CLOSING_AT || new Date(OPENING_AT.getTime() + DURATION_HOURS * 60 * 60 * 1000),
+      forceMode: null
     };
 
     const API_URL = "https://script.google.com/macros/s/AKfycbz2PXEUP8zfOYVJzKqJfdIm-BjdCVGD4TtRQmkig0erqXddkzlGWh8qWjkdhq0XA-PdSg/exec";
@@ -1176,7 +1247,7 @@
       applyTheme(current === "dark" ? "light" : "dark");
     });
 
-    // حالة التصويت (فتح 9 مساءً اليوم لمدة 24 ساعة)
+    // حالة التصويت: before / open / closed
     function getVotingPhase() {
       if (VOTING_CONFIG.forceMode) return VOTING_CONFIG.forceMode;
       const now = new Date();
@@ -1185,13 +1256,66 @@
       return "open";
     }
 
-    function formatTimeAr(dateObj) {
-      return dateObj.toLocaleTimeString("ar-EG", {
+    // مثال: السبت ٦ ديسمبر ٢٠٢٦ – الساعة ٠٩:٠٠ م
+    function formatDateTimeAr(dateObj) {
+      const datePart = dateObj.toLocaleDateString("ar-EG", {
+        timeZone: SUDAN_TIME_ZONE,
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+      const timePart = dateObj.toLocaleTimeString("ar-EG", {
         timeZone: SUDAN_TIME_ZONE,
         hour: "2-digit",
         minute: "2-digit"
       });
+      return `${datePart} – الساعة ${timePart}`;
     }
+
+    const toArDigits = (n, pad) => String(n).padStart(pad, "0").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+    // تحديث العدّاد التنازلي (يُستدعى كل ثانية)
+    function renderCountdown(phase) {
+      const box = document.getElementById("voteCountdown");
+      let target = null;
+      let label = "";
+      if (phase === "open" && !VOTING_CONFIG.forceMode) {
+        target = VOTING_CONFIG.closeAt;
+        label = "يُغلق التصويت بعد:";
+      } else if (phase === "before" && !VOTING_CONFIG.forceMode) {
+        target = VOTING_CONFIG.openAt;
+        label = "يفتح التصويت بعد:";
+      }
+
+      const diff = target ? target.getTime() - Date.now() : 0;
+      if (!target || diff <= 0) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const minutes = Math.floor((totalSec % 3600) / 60);
+      const seconds = totalSec % 60;
+
+      document.getElementById("cdLabel").textContent = label;
+      document.getElementById("cdDaysBox").classList.toggle("hidden", days === 0);
+      document.getElementById("cdDays").textContent = toArDigits(days, 1);
+      document.getElementById("cdHours").textContent = toArDigits(hours, 2);
+      document.getElementById("cdMinutes").textContent = toArDigits(minutes, 2);
+      document.getElementById("cdSeconds").textContent = toArDigits(seconds, 2);
+
+      box.classList.remove("hidden", "is-open", "is-pending", "is-urgent");
+      if (phase === "open") {
+        box.classList.add(totalSec <= 3600 ? "is-urgent" : "is-open");
+      } else {
+        box.classList.add("is-pending");
+      }
+    }
+
+    let lastRenderedPhase = null;
 
     function renderVotingBanner() {
       const dot = document.getElementById("voteStatusDot");
@@ -1200,32 +1324,51 @@
       const cta = document.getElementById("voteCtaContainer");
 
       const phase = getVotingPhase();
-      const openStr = formatTimeAr(VOTING_CONFIG.openAt);
-      const closeStr = formatTimeAr(VOTING_CONFIG.closeAt);
+      const forced = !!VOTING_CONFIG.forceMode;
+      const openStr = formatDateTimeAr(VOTING_CONFIG.openAt);
+      const closeStr = formatDateTimeAr(VOTING_CONFIG.closeAt);
 
+      lastRenderedPhase = phase;
       dot.className = "status-dot";
 
       if (phase === "closed") {
         dot.classList.add("dot-closed");
-        title.textContent = "انتهى وقت التصويت (مضت 24 ساعة على فتحه)";
-        sub.textContent = `أُغلق باب التصويت تلقائياً بعد 24 ساعة من الفتح (${openStr} ← ${closeStr}). تُعرض أدناه النتائج المعتمدة.`;
+        title.textContent = "انتهى وقت التصويت";
+        sub.textContent = forced
+          ? "أُغلق باب التصويت. تُعرض أدناه النتائج المعتمدة."
+          : `أُغلق باب التصويت يوم ${closeStr} (بتوقيت السودان). تُعرض أدناه النتائج المعتمدة.`;
         cta.innerHTML = `<button type="button" class="vote-cta-btn disabled" disabled>🔒 انتهت فترة التصويت</button>`;
       } else if (phase === "before") {
         dot.classList.add("dot-pending");
-        title.textContent = `التصويت لم يفتح بعد — يبدأ اليوم الساعة ${openStr}`;
-        sub.textContent = `يفتح باب التصويت عند ${openStr} ويستمر لمدة 24 ساعة حتى ${closeStr}. يمكنك الآن تصفح رؤيات المرشحين لحين بدء التصويت.`;
-        cta.innerHTML = `<button type="button" class="vote-cta-btn disabled" disabled>⏳ يفتح الساعة ${openStr}</button>`;
+        title.textContent = "التصويت لم يفتح بعد";
+        sub.textContent = forced
+          ? "سيتم الإعلان عن موعد فتح التصويت قريباً. يمكنك الآن تصفح رؤيات المرشحين."
+          : `يفتح باب التصويت يوم ${openStr}، ويُغلق يوم ${closeStr} (بتوقيت السودان). يمكنك الآن تصفح رؤيات المرشحين لحين بدء التصويت.`;
+        cta.innerHTML = `<button type="button" class="vote-cta-btn disabled" disabled>⏳ لم يفتح بعد</button>`;
       } else {
         dot.classList.add("dot-open");
+        const closeNote = forced ? "" : ` قبل إغلاقه يوم ${closeStr} (بتوقيت السودان).`;
         if (!VOTING_CONFIG.formUrl || VOTING_CONFIG.formUrl.trim() === "") {
           title.textContent = "حان وقت التصويت — بانتظار تفعيل رابط النموذج";
-          sub.textContent = `فترة التصويت مفتوحة لمدة 24 ساعة (حتى ${closeStr}). بمجرد إضافة رابط Google Form في الكود سيظهر زر الدخول المباشر.`;
+          sub.textContent = `فترة التصويت مفتوحة.${closeNote} بمجرد إضافة رابط Google Form سيظهر زر الدخول المباشر.`;
           cta.innerHTML = `<button type="button" class="vote-cta-btn disabled" disabled>⏳ بانتظار رابط الفورم</button>`;
         } else {
-          title.textContent = "باب التصويت مفتوح الآن ولمدة 24 ساعة!";
-          sub.textContent = `يمكنك التصويت الآن عبر نموذج Google Form قبل إغلاقه في تمام ${closeStr}.`;
+          title.textContent = "باب التصويت مفتوح الآن!";
+          sub.textContent = `يمكنك التصويت عبر نموذج Google Form${closeNote || "."}`;
           cta.innerHTML = `<a href="${VOTING_CONFIG.formUrl}" target="_blank" rel="noopener noreferrer" class="vote-cta-btn open">🗳️ انتقل للتصويت الآن ↗</a>`;
         }
+      }
+
+      renderCountdown(phase);
+    }
+
+    // نبضة كل ثانية: تحدّث العدّاد، وتعيد رسم البطاقة فور تغيّر الحالة (فتح/إغلاق)
+    function votingTick() {
+      const phase = getVotingPhase();
+      if (phase !== lastRenderedPhase) {
+        renderVotingBanner();
+      } else {
+        renderCountdown(phase);
       }
     }
 
@@ -1615,7 +1758,8 @@
     renderVisions();
     fetchLiveResults();
     setInterval(fetchLiveResults, 15000);
-    setInterval(renderVotingBanner, 30000);
+    renderVotingBanner();
+    setInterval(votingTick, 1000);
   </script>
 </body>
 </html>
