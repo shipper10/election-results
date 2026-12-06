@@ -967,6 +967,189 @@
 
     const API_URL = "https://script.google.com/macros/s/AKfycbz2PXEUP8zfOYVJzKqJfdIm-BjdCVGD4TtRQmkig0erqXddkzlGWh8qWjkdhq0XA-PdSg/exec";
 
+    // =========================================================
+    // تجميد النتائج: التصويت أُغلق، فالصفحة تعرض النتائج النهائية أدناه
+    // ولا ترسل أي طلب إلى Google Apps Script ولا تحدّث نفسها.
+    // لإعادة التحديث المباشر (مثلاً دورة جديدة): غيّر FREEZE_RESULTS إلى false.
+    // النتائج مأخوذة من ملف إجابات Google Form (166 صوتاً صالحاً، أول صوت لكل رقم جامعي).
+    // =========================================================
+    const FREEZE_RESULTS = true;
+    const FROZEN_RESULTS = {
+          "totalStudents": 207,
+          "validVotes": 166,
+          "updatedAt": "2026-12-06T20:39:28+02:00",
+          "committees": [
+                {
+                      "title": "الأمانة الرئاسية",
+                      "candidates": [
+                            {
+                                  "name": "محمد البدوي",
+                                  "votes": 79
+                            },
+                            {
+                                  "name": "ايلاف قسم السيد",
+                                  "votes": 62
+                            },
+                            {
+                                  "name": "حماد فرح",
+                                  "votes": 25
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة العامة",
+                      "candidates": [
+                            {
+                                  "name": "جمال الدين هاشم",
+                                  "votes": 81
+                            },
+                            {
+                                  "name": "احمد ايهاب",
+                                  "votes": 46
+                            },
+                            {
+                                  "name": "نبراس حاتم",
+                                  "votes": 39
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة المالية",
+                      "candidates": [
+                            {
+                                  "name": "ايهاب سر الختم",
+                                  "votes": 105
+                            },
+                            {
+                                  "name": "غيداء ابوبكر",
+                                  "votes": 61
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة الأكاديمية",
+                      "candidates": [
+                            {
+                                  "name": "محمد بشير",
+                                  "votes": 111
+                            },
+                            {
+                                  "name": "حماد فرح",
+                                  "votes": 24
+                            },
+                            {
+                                  "name": "نبراس ادم",
+                                  "votes": 17
+                            },
+                            {
+                                  "name": "اسيل منتصر",
+                                  "votes": 14
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة الاجتماعية",
+                      "candidates": [
+                            {
+                                  "name": "احمد الهيثم",
+                                  "votes": 58
+                            },
+                            {
+                                  "name": "قدوة أبوسفيان",
+                                  "votes": 36
+                            },
+                            {
+                                  "name": "ريان حسن",
+                                  "votes": 31
+                            },
+                            {
+                                  "name": "ميناس إبراهيم",
+                                  "votes": 18
+                            },
+                            {
+                                  "name": "عزيزة حامد",
+                                  "votes": 13
+                            },
+                            {
+                                  "name": "زينب اباذر",
+                                  "votes": 10
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة الثقافية",
+                      "candidates": [
+                            {
+                                  "name": "ايمن عماد الدين",
+                                  "votes": 49
+                            },
+                            {
+                                  "name": "عقيق الصادق",
+                                  "votes": 31
+                            },
+                            {
+                                  "name": "سمر إسماعيل",
+                                  "votes": 30
+                            },
+                            {
+                                  "name": "الفة حافظ",
+                                  "votes": 22
+                            },
+                            {
+                                  "name": "آية علاءالدين",
+                                  "votes": 21
+                            },
+                            {
+                                  "name": "وتين سر الختم",
+                                  "votes": 10
+                            },
+                            {
+                                  "name": "رفيدة ابراهيم",
+                                  "votes": 3
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة الرياضية",
+                      "candidates": [
+                            {
+                                  "name": "محمد محمود",
+                                  "votes": 75
+                            },
+                            {
+                                  "name": "اسيل منتصر",
+                                  "votes": 58
+                            },
+                            {
+                                  "name": "مصطفى احمد",
+                                  "votes": 33
+                            }
+                      ]
+                },
+                {
+                      "title": "الأمانة الإعلامية",
+                      "candidates": [
+                            {
+                                  "name": "صفاء جمال الدين",
+                                  "votes": 87
+                            },
+                            {
+                                  "name": "مناسك إدريس",
+                                  "votes": 53
+                            },
+                            {
+                                  "name": "ريم بهاءالدين",
+                                  "votes": 14
+                            },
+                            {
+                                  "name": "آمنة سليمان",
+                                  "votes": 12
+                            }
+                      ]
+                }
+          ]
+    };
+
     // بيانات المعاينة التجريبية: false = معطّلة (الوضع الافتراضي)، true = مفعّلة.
     // غيّر القيمة إلى true فقط عند الرغبة في عرض النتائج التجريبية.
     const USE_MOCK_DATA = false;
@@ -1716,9 +1899,12 @@
       renderVotingBanner();
       const stamp = data.updatedAt ? new Date(data.updatedAt) : new Date();
       const stampStr = isNaN(stamp) ? new Date().toLocaleTimeString("ar-EG") : stamp.toLocaleTimeString("ar-EG", { timeZone: SUDAN_TIME_ZONE });
-      document.getElementById("lastUpdateBadge").textContent = fromCache
-        ? "آخر نتائج محفوظة (" + stampStr + ") — جارٍ التحديث…"
-        : "آخر تحديث: " + stampStr;
+      const stampDay = isNaN(stamp) ? "" : stamp.toLocaleDateString("ar-EG", { timeZone: SUDAN_TIME_ZONE, day: "numeric", month: "long" });
+      document.getElementById("lastUpdateBadge").textContent = FREEZE_RESULTS
+        ? "النتائج النهائية — آخر صوت " + stampDay + " " + stampStr
+        : fromCache
+          ? "آخر نتائج محفوظة (" + stampStr + ") — جارٍ التحديث…"
+          : "آخر تحديث: " + stampStr;
     }
 
     function showResultsUnavailable(message) {
@@ -1738,6 +1924,10 @@
     let hasShownResults = false;
 
     async function fetchLiveResults() {
+      if (FREEZE_RESULTS) {
+        applyElectionData(FROZEN_RESULTS);
+        return;
+      }
       if (USE_MOCK_DATA) {
         applyElectionData(MOCK_API_DATA);
         return;
@@ -1794,17 +1984,22 @@
 
     renderVisions();
 
-    // إظهار آخر نتائج محفوظة فوراً، ثم جلب الجديدة في الخلفية
-    const cachedResults = USE_MOCK_DATA ? null : loadResultsLocally();
-    if (cachedResults) {
-      applyElectionData(cachedResults, true);
-      hasShownResults = true;
-    }
-    fetchLiveResults();
+    if (FREEZE_RESULTS) {
+      // نتائج نهائية ثابتة: عرض مرة واحدة، بدون جلب ولا تحديث دوري
+      applyElectionData(FROZEN_RESULTS);
+    } else {
+      // إظهار آخر نتائج محفوظة فوراً، ثم جلب الجديدة في الخلفية
+      const cachedResults = USE_MOCK_DATA ? null : loadResultsLocally();
+      if (cachedResults) {
+        applyElectionData(cachedResults, true);
+        hasShownResults = true;
+      }
+      fetchLiveResults();
 
-    // تحديث كل 20 ثانية، وبدون أي طلب والتبويب مخفي
-    setInterval(() => { if (!document.hidden) fetchLiveResults(); }, 20000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchLiveResults(); });
+      // تحديث كل 20 ثانية، وبدون أي طلب والتبويب مخفي
+      setInterval(() => { if (!document.hidden) fetchLiveResults(); }, 20000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchLiveResults(); });
+    }
     renderVotingBanner();
     setInterval(votingTick, 1000);
   </script>
