@@ -895,7 +895,7 @@
 
     <!-- تبويبات النتائج والرؤيات -->
     <div class="tabs-bar">
-      <button type="button" class="tab-btn active" id="tabResultsBtn">📊 النتائج المباشرة</button>
+      <button type="button" class="tab-btn active" id="tabResultsBtn">📊 النتائج النهائية</button>
       <button type="button" class="tab-btn" id="tabVisionsBtn">📄 رؤيات وبرامج المرشحين</button>
     </div>
 
@@ -974,6 +974,11 @@
     // النتائج مأخوذة من ملف إجابات Google Form (166 صوتاً صالحاً، أول صوت لكل رقم جامعي).
     // =========================================================
     const FREEZE_RESULTS = true;
+
+    // عرض زر "الرؤية" بجوار اسم كل مرشح في صفحة النتائج:
+    // false = مخفي (الافتراضي)، true = ظاهر.
+    // (تبويب "رؤيات وبرامج المرشحين" يعمل في الحالتين.)
+    const SHOW_VISION_BUTTONS = false;
     const FROZEN_RESULTS = {
           "totalStudents": 207,
           "validVotes": 166,
@@ -1844,7 +1849,7 @@
           visionBtn.className = "vision-mini-btn";
           visionBtn.textContent = "الرؤية";
           visionBtn.addEventListener("click", () => openCandidateVision(defComm.title, cand.name));
-          nameSpan.appendChild(visionBtn);
+          if (SHOW_VISION_BUTTONS) nameSpan.appendChild(visionBtn);
 
           const scoreSpan = document.createElement("span");
           scoreSpan.className = "cand-score";
