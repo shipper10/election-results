@@ -1683,7 +1683,21 @@
       });
     }
 
-    function applyElectionData(data) {
+    // آخر نتائج ناجحة تُحفظ في المتصفح لتظهر فوراً عند فتح الصفحة (ثم تُحدَّث)
+    const RESULTS_CACHE_KEY = "election_last_results_v1";
+
+    function saveResultsLocally(data) {
+      try { localStorage.setItem(RESULTS_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function loadResultsLocally() {
+      try {
+        const raw = localStorage.getItem(RESULTS_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function applyElectionData(data, fromCache) {
       if (!data) return;
       if (typeof data.formUrl === "string" && data.formUrl.trim() !== "") {
         VOTING_CONFIG.formUrl = data.formUrl.trim();
@@ -1700,7 +1714,11 @@
 
       renderBoard(data);
       renderVotingBanner();
-      document.getElementById("lastUpdateBadge").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
+      const stamp = data.updatedAt ? new Date(data.updatedAt) : new Date();
+      const stampStr = isNaN(stamp) ? new Date().toLocaleTimeString("ar-EG") : stamp.toLocaleTimeString("ar-EG", { timeZone: SUDAN_TIME_ZONE });
+      document.getElementById("lastUpdateBadge").textContent = fromCache
+        ? "آخر نتائج محفوظة (" + stampStr + ") — جارٍ التحديث…"
+        : "آخر تحديث: " + stampStr;
     }
 
     function showResultsUnavailable(message) {
@@ -1716,6 +1734,9 @@
       document.getElementById("lastUpdateBadge").textContent = "النتائج غير متاحة";
     }
 
+    let resultsInFlight = false;
+    let hasShownResults = false;
+
     async function fetchLiveResults() {
       if (USE_MOCK_DATA) {
         applyElectionData(MOCK_API_DATA);
@@ -1727,16 +1748,32 @@
         return;
       }
 
+      // لا نرسل طلباً جديداً قبل انتهاء السابق (الخادم البطيء كان يتراكم عليه الطلبات)
+      if (resultsInFlight) return;
+      resultsInFlight = true;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
       try {
         const sep = API_URL.includes("?") ? "&" : "?";
-        const res = await fetch(API_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch(API_URL + sep + "_t=" + Date.now(), { cache: "no-store", signal: controller.signal });
         if (!res.ok) throw new Error("Network response was not ok");
         const json = await res.json();
         if (!json || typeof json !== "object") throw new Error("Invalid results data");
         applyElectionData(json);
+        saveResultsLocally(json);
+        hasShownResults = true;
       } catch (err) {
         console.warn("تعذر جلب النتائج المباشرة:", err);
-        showResultsUnavailable("تعذر تحميل النتائج من المصدر المباشر. يرجى المحاولة لاحقاً.");
+        // إن كانت هناك نتائج معروضة (محفوظة أو سابقة) نبقيها ولا نمسحها بسبب خطأ عابر
+        if (hasShownResults) {
+          document.getElementById("lastUpdateBadge").textContent = "تعذّر التحديث الآن — تُعرض آخر نتائج متاحة";
+        } else {
+          showResultsUnavailable("تعذر تحميل النتائج من المصدر المباشر. يرجى المحاولة لاحقاً.");
+        }
+      } finally {
+        clearTimeout(timer);
+        resultsInFlight = false;
       }
     }
 
@@ -1756,8 +1793,18 @@
     });
 
     renderVisions();
+
+    // إظهار آخر نتائج محفوظة فوراً، ثم جلب الجديدة في الخلفية
+    const cachedResults = USE_MOCK_DATA ? null : loadResultsLocally();
+    if (cachedResults) {
+      applyElectionData(cachedResults, true);
+      hasShownResults = true;
+    }
     fetchLiveResults();
-    setInterval(fetchLiveResults, 15000);
+
+    // تحديث كل 20 ثانية، وبدون أي طلب والتبويب مخفي
+    setInterval(() => { if (!document.hidden) fetchLiveResults(); }, 20000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchLiveResults(); });
     renderVotingBanner();
     setInterval(votingTick, 1000);
   </script>
